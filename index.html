@@ -3,163 +3,217 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Lowercase Typing Trainer</title>
+  <title>Lowercase Typing Tool</title>
   <style>
-    /* -- same theming as before -- */
     :root {
       --bg: #0f172a;
-      --border: #1f2937;
-      --correct: #22c55e;
-      --wrong: #dc2626;
+      --panel: #111827cc;
       --text: #e5e7eb;
       --muted: #9ca3af;
+      --accent: #22d3ee;
+      --accent-2: #a78bfa;
+      --border: #1f2937;
     }
-    body { background: var(--bg); color: var(--text);
-      font-family: ui-sans-serif, system-ui; padding: 20px; }
-    .app { max-width: 800px; margin: auto; }
-    .controls { margin-bottom: 10px; }
-    button { margin-right: 8px; padding: 8px 12px; border: none; background: #334155;
-      color: var(--text); border-radius: 4px; cursor: pointer; }
-    .display { font-size: 1.2rem; line-height: 1.5; margin-bottom: 10px; }
-    .display .char { display: inline-block; }
-    .status { font-size: 0.9rem; color: var(--muted); }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px;
+      background: radial-gradient(1200px 600px at 10% -20%, #1f2937 0, transparent 60%),
+      radial-gradient(700px 600px at 110% 10%, #111827 0, transparent 60%), var(--bg);
+      color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial;
+      min-height: 100svh;
+      display: grid; place-items: center;
+    }
+    .app {
+      width: min(100%, 980px); background: linear-gradient(180deg, #0b1020, #0a0f1a);
+      border: 1px solid var(--border); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.4);
+    }
+    header { padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: linear-gradient(90deg, #0b1225, #0c1222); border-bottom: 1px solid var(--border); }
+    .title { font-weight: 700; }
+    .badge { font-size: 12px; color: #0b1225; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      padding: 6px 10px; border-radius: 999px; font-weight: 700; }
+    main { display: grid; grid-template-columns: 1fr; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 16px; align-items: center; border-bottom: 1px solid var(--border);
+      background: #0b0f1ab3; }
+    .toolbar .group { display: inline-flex; gap: 8px; align-items: center; }
+    label.switch { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+    button {
+      border: 1px solid var(--border); background: #0f172a; color: var(--text); padding: 10px 14px; border-radius: 12px;
+      cursor: pointer; font-weight: 600; transition: transform .04s ease, box-shadow .1s ease, background .2s ease;
+    }
+    button:hover { background: #111a33; box-shadow: 0 0 0 3px #22d3ee22; }
+    button:active { transform: translateY(1px); }
+    button[disabled] { opacity: .55; cursor: not-allowed; }
+    .editor { position: relative; display: grid; grid-template-rows: 1fr auto; min-height: 52svh; }
+    textarea {
+      width: 100%; min-height: 52svh; padding: 20px; resize: vertical; background: #0b1020; color: var(--text);
+      border: none; outline: none; font: 500 16px/1.6 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas;
+    }
+    .status { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted);
+      padding: 10px 14px; border-top: 1px solid var(--border); background: #0b0f1acc; }
+    .kbd { border: 1px solid var(--border); background: #0b1020; padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+    .footer { padding: 14px 16px; font-size: 12px; color: var(--muted); text-align: center; border-top: 1px solid var(--border); }
   </style>
 </head>
 <body>
   <div class="app">
-    <h1>Lowercase Typing Trainer</h1>
-    <div class="controls">
-      <button id="startTestBtn">Start 1-minute Test</button>
-      <button id="stopTestBtn" disabled>Stop Test</button>
-    </div>
-    <div class="display" id="targetDisplay"></div>
-    <textarea id="typer" rows="5" style="width:100%; font-size:1.1rem;" disabled></textarea>
-    <div class="status">
-      Time Left: <span id="timeLeft">60</span>s • WPM: <span id="wpm">0</span> • Accuracy: <span id="acc">100</span>% • Error Allowed: <input type="checkbox" id="allowError" checked />  
-    </div>
+    <header>
+      <div class="title">lowercase only</div>
+      <div class="badge">Aa → aa</div>
+    </header>
+
+    <main>
+      <div class="toolbar">
+        <div class="group">
+          <label class="switch"><input id="autoToggle" type="checkbox" checked /> Enforce lowercase as you type</label>
+        </div>
+        <div class="group">
+          <button id="toLowerBtn">Convert to lowercase</button>
+          <button id="copyBtn">Copy</button>
+          <button id="clearBtn">Clear</button>
+          <button id="downloadBtn">Download .txt</button>
+          <button id="generateBtn">Generate random text</button>
+        </div>
+      </div>
+
+      <div class="editor">
+        <textarea id="editor" spellcheck="false" placeholder="Type or paste here… I will keep it lowercase."></textarea>
+        <div class="status">
+          <div><strong id="charCount">0</strong> characters • <strong id="wordCount">0</strong> words • <strong id="wpm">0</strong> wpm</div>
+          <div>Tips: Ctrl+L = lowercase, Esc = clear.</div>
+        </div>
+      </div>
+    </main>
+
+    <div class="footer">Built for fast lowercase typing. No data leaves your browser.</div>
   </div>
 
   <script>
-    const targetDisplay = document.getElementById('targetDisplay');
-    const typer = document.getElementById('typer');
-    const startBtn = document.getElementById('startTestBtn');
-    const stopBtn = document.getElementById('stopTestBtn');
-    const timeLeftEl = document.getElementById('timeLeft');
-    const wpmEl = document.getElementById('wpm');
-    const accEl = document.getElementById('acc');
-    const allowError = document.getElementById('allowError');
+    const editor = document.getElementById('editor');
+    const autoToggle = document.getElementById('autoToggle');
+    const toLowerBtn = document.getElementById('toLowerBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const generateBtn = document.getElementById('generateBtn');
+    const charCount = document.getElementById('charCount');
+    const wordCount = document.getElementById('wordCount');
+    const wpmElem = document.getElementById('wpm');
 
-    const sampleText = "the quick brown fox jumps over the lazy dog but in lowercase only practice makes perfect type carefully";
-    let chars = [];
-    let currentIndex = 0;
-    let correctCount = 0, totalTyped = 0;
-    let timerInterval, timeLeft = 60;
+    let startTime = null;
+    let typedWords = 0;
+    let typingTimer;
 
-    function resetTest() {
-      clearInterval(timerInterval);
-      timeLeft = 60;
-      timeLeftEl.textContent = timeLeft;
-      wpmEl.textContent = 0;
-      accEl.textContent = 100;
-      currentIndex = correctCount = totalTyped = 0;
-      typer.disabled = true;
-      stopBtn.disabled = true;
-      startBtn.disabled = false;
-      renderTarget();
-      clearHighlights();
-      typer.value = "";
+    function updateCounts() {
+      const text = editor.value;
+      charCount.textContent = text.length;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      wordCount.textContent = words;
+      copyBtn.disabled = text.length === 0;
+      clearBtn.disabled = text.length === 0;
+      downloadBtn.disabled = text.length === 0;
     }
 
-    function renderTarget() {
-      targetDisplay.innerHTML = "";
-      chars = sampleText.split("");
-      chars.forEach((ch, idx) => {
-        const span = document.createElement('span');
-        span.textContent = ch;
-        span.className = 'char';
-        targetDisplay.appendChild(span);
-      });
-    }
-
-    function startTest() {
-      resetStats();
-      typer.disabled = false;
-      typer.focus();
-      startBtn.disabled = true;
-      stopBtn.disabled = false;
-      
-      timerInterval = setInterval(() => {
-        timeLeft--;
-        timeLeftEl.textContent = timeLeft;
-        if (timeLeft <= 0) finishTest();
-      }, 1000);
-    }
-
-    function finishTest() {
-      clearInterval(timerInterval);
-      typer.disabled = true;
-      stopBtn.disabled = true;
-      startBtn.disabled = false;
-    }
-
-    function resetStats() {
-      timeLeft = 60;
-      timeLeftEl.textContent = timeLeft;
-      currentIndex = correctCount = totalTyped = 0;
-      clearHighlights();
-      wpmEl.textContent = 0;
-      accEl.textContent = 100;
-      typer.value = "";
-    }
-
-    function clearHighlights() {
-      targetDisplay.querySelectorAll('.char').forEach(span => {
-        span.style.color = "";
-        span.style.background = "";
-      });
-    }
-
-    typer.addEventListener('input', (e) => {
-      const input = e.target.value.toLowerCase();
-      e.target.value = input; // enforce lowercase
-      totalTyped++;
-      if (!chars[currentIndex]) return;
-
-      const correct = chars[currentIndex] === input[input.length -1];
-      const span = targetDisplay.children[currentIndex];
-
-      if (correct) {
-        span.style.background = "--"; // no highlight
-        span.style.color = "var(--correct)";
-        correctCount++;
-        currentIndex++;
-      } else {
-        span.style.background = "var(--wrong)";
-        span.style.color = var(--text);
-        if (!allowError.checked) {
-          // revert
-          e.target.value = input.slice(0, -1);
-          totalTyped--;
-          span.style.background = "";
-          return;
-        } else {
-          currentIndex++;
-        }
+    function enforceLowercaseOnInput() {
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const prev = editor.value;
+      const lower = prev.toLowerCase();
+      if (prev !== lower) {
+        editor.value = lower;
+        editor.setSelectionRange(start, end);
       }
+      updateCounts();
+    }
 
-      const minutes = (60 - timeLeft) / 60 || 0.001;
-      const wpm = Math.round((correctCount / 5) / minutes);
-      const acc = Math.round((correctCount / totalTyped) * 100);
-
-      wpmEl.textContent = wpm;
-      accEl.textContent = acc;
+    editor.addEventListener('input', () => {
+      if (autoToggle.checked) enforceLowercaseOnInput();
+      else updateCounts();
+      trackTyping();
     });
 
-    startBtn.addEventListener('click', startTest);
-    stopBtn.addEventListener('click', finishTest);
+    editor.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      const lower = text.toLowerCase();
+      const { selectionStart: s, selectionEnd: t, value } = editor;
+      editor.value = value.slice(0, s) + lower + value.slice(t);
+      const pos = s + lower.length;
+      editor.setSelectionRange(pos, pos);
+      updateCounts();
+    });
 
-    // initial render
-    renderTarget();
+    toLowerBtn.addEventListener('click', () => {
+      editor.value = editor.value.toLowerCase();
+      updateCounts();
+      editor.focus();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(editor.value);
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => (copyBtn.textContent = 'Copy'), 900);
+      editor.focus();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      editor.value = '';
+      updateCounts();
+      resetTypingStats();
+      editor.focus();
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const blob = new Blob([editor.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'lowercase.txt';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    generateBtn.addEventListener('click', () => {
+      const samples = [
+        "the quick brown fox jumps over the lazy dog",
+        "lorem ipsum dolor sit amet consectetur adipiscing elit",
+        "coding in lowercase feels smooth and minimal",
+        "this is a random sentence generator example"
+      ];
+      const random = samples[Math.floor(Math.random() * samples.length)];
+      editor.value = random;
+      updateCounts();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); clearBtn.click(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') { e.preventDefault(); toLowerBtn.click(); }
+    });
+
+    function trackTyping() {
+      if (!startTime) {
+        startTime = Date.now();
+        typedWords = 0;
+      }
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => { startTime = null; typedWords = 0; wpmElem.textContent = 0; }, 3000);
+      const words = editor.value.trim() ? editor.value.trim().split(/\s+/).length : 0;
+      typedWords = words;
+      const elapsedMinutes = (Date.now() - startTime) / 60000;
+      if (elapsedMinutes > 0) {
+        const wpm = Math.round(typedWords / elapsedMinutes);
+        wpmElem.textContent = wpm;
+      }
+    }
+
+    function resetTypingStats() {
+      startTime = null;
+      typedWords = 0;
+      wpmElem.textContent = 0;
+    }
+
+    updateCounts();
+    editor.focus();
   </script>
 </body>
 </html>
